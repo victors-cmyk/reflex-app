@@ -44,3 +44,35 @@ export async function expectListingsVisible(page: Page, min = 5) {
     .poll(async () => listingLinks(page).count(), { timeout: 20_000 })
     .toBeGreaterThanOrEqual(min);
 }
+
+export const cardLocator = (page: Page): Locator =>
+  page.locator(`a[href*="/autoturisme/anunt/"] >> xpath=ancestor::article[1]`);
+
+export async function cardTexts(page: Page): Promise<string[]> {
+  return cardLocator(page).evaluateAll((cards) =>
+    cards.map((c) => (c as HTMLElement).innerText),
+  );
+}
+
+export async function cardYears(page: Page): Promise<number[]> {
+  const texts = await cardTexts(page);
+  return texts
+    .map((t) => t.match(/\b20\d{2}\b/))
+    .filter((m): m is RegExpMatchArray => Boolean(m))
+    .map((m) => Number(m[0]));
+}
+
+export async function cardKms(page: Page): Promise<number[]> {
+  const texts = await cardTexts(page);
+  return texts
+    .map((t) => t.match(/([\d][\d\s.]*)\s*km/i))
+    .filter((m): m is RegExpMatchArray => Boolean(m))
+    .map((m) => Number(m[1].replace(/[\s.]/g, "")));
+}
+
+export async function searchForModel(page: Page, model: string) {
+  const input = page.getByLabel("Căutare");
+  await input.fill(model);
+  await input.press("Enter");
+  await page.waitForURL(/\/q-/, { timeout: 20_000 });
+}
